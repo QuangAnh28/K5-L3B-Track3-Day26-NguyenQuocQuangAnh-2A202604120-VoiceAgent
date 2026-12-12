@@ -22,7 +22,7 @@ Phiên demo: `f8f7c597`.
 
 | Công cụ | Phần sử dụng |
 | --- | --- |
-| Codex | Đọc đề và rubric, biên soạn FAQ và bộ câu hỏi, tích hợp OpenRouter, viết kiểm thử và tự động hóa các phiên Chrome qua WebRTC. Triển khai bonus C, ghi hai mốc frame và đối chiếu số đo trước và sau trên 5 câu hỏi. |
+| Codex | Đọc đề và rubric, biên soạn FAQ và bộ câu hỏi, kiểm tra các phiên Chrome qua WebRTC. Kiểm tra hai mốc frame và đối chiếu số đo trước và sau trên 5 câu hỏi. |
 | Gemini TTS qua OpenRouter | Tạo âm thanh đầu vào cho các câu hỏi cố định và phát câu trả lời của agent. Hai bên dùng hai giọng riêng. |
 | GPT-4o Transcribe và GPT-4.1 Mini qua OpenRouter | Nhận dạng âm thanh và tạo câu trả lời trong pipeline của lab. |
 | Claude Code (Claude Opus 5.5) | Sửa test adapter TTS. Kiểm tra thí nghiệm tuning CP4. Tìm và sửa lỗi grounding: tool tra cứu thêm câu gốc của người dùng, siết prompt, đổi persona. Sửa lỗi `KeyError` của `voice-agent check`, thêm test hồi quy. Kiểm tra đánh giá 22 câu bằng giọng nói, viết `ARCHITECTURE.md` và `docs/EVALUATION.md` từ log thật. |
