@@ -15,7 +15,15 @@ import uuid
 
 from loguru import logger
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
-from pipecat.frames.frames import LLMRunFrame, TTSSpeakFrame
+from pipecat.frames.frames import (
+    BotStartedSpeakingFrame,
+    LLMRunFrame,
+    TTSSpeakFrame,
+    UserStartedSpeakingFrame,
+    UserStoppedSpeakingFrame,
+    VADUserStartedSpeakingFrame,
+)
+from pipecat.observers.base_observer import BaseObserver, FramePushed
 from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
@@ -24,6 +32,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
     LLMUserAggregatorParams,
 )
+from pipecat.processors.frame_processor import FrameDirection
 from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.transports.base_transport import BaseTransport, TransportParams
@@ -36,6 +45,35 @@ from .prompts import build_system_prompt
 from .services import build_llm, build_stt, build_tts, build_vad
 from .tools import SEARCH_KNOWLEDGE, knowledge_tool_schema, make_knowledge_handler
 from .transcript import TranscriptLogger
+
+
+class TurnLatencyObserver(BaseObserver):
+    """Measure turn release to first bot speech on Pipecat's nanosecond clock."""
+
+    def __init__(self, transcript: TranscriptLogger):
+        super().__init__(observe_every_push=False)
+        self.transcript = transcript
+        self.user_stopped_ns: int | None = None
+
+    async def on_push_frame(self, data: FramePushed) -> None:
+        if data.direction != FrameDirection.DOWNSTREAM or not data.first_push:
+            return
+
+        if isinstance(data.frame, (VADUserStartedSpeakingFrame, UserStartedSpeakingFrame)):
+            # A new utterance cancels any unanswered turn.
+            self.user_stopped_ns = None
+        elif isinstance(data.frame, UserStoppedSpeakingFrame):
+            self.user_stopped_ns = data.timestamp
+        elif isinstance(data.frame, BotStartedSpeakingFrame) and self.user_stopped_ns is not None:
+            start_ns = self.user_stopped_ns
+            self.user_stopped_ns = None
+            self.transcript.write(
+                "metric",
+                "turn_to_bot",
+                user_stopped_ns=start_ns,
+                bot_started_ns=data.timestamp,
+                latency_seconds=(data.timestamp - start_ns) / 1_000_000_000,
+            )
 
 
 def build_latency_observer(transcript: TranscriptLogger) -> UserBotLatencyObserver:
@@ -83,7 +121,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
 
     worker = PipelineWorker(
         pipeline,
-        observers=[build_latency_observer(transcript)],
+        observers=[build_latency_observer(transcript), TurnLatencyObserver(transcript)],
         # enable_metrics: log TTFB/processing time của STT, LLM, TTS -> dùng cho bảng latency.
         params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
     )

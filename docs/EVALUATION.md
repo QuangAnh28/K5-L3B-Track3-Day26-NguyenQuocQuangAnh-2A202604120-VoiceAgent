@@ -89,3 +89,40 @@ phát tiếng đầu tiên.
    coach, video demo). Ngoài ra, ở lần chạy đầu, lượt q15 gọi tool xong thì lần gọi LLM thứ hai
    qua OpenRouter không trả về trong hơn 90 giây; bot im lặng, không báo lỗi. Pipeline chưa có
    timeout cho LLM; đề xuất đặt timeout và câu xin lỗi "mình đang gặp sự cố, bạn hỏi lại nhé".
+
+
+## 5. Bonus C · Đo độ trễ tự động
+
+**Mục tiêu** là kiểm tra xem mỗi lượt có thể được tính lại từ hai mốc frame trong
+transcript hay không. Trước khi thêm observer, 0/5 lượt có đủ hai mốc. Sau khi thêm,
+**5/5 lượt** có đủ mốc và hiệu thời gian khớp với `latency_seconds` ở cả năm lượt.
+
+Ngày 12/12/2026, phát lại năm tệp WAV giọng tổng hợp qua Chrome và WebRTC với cấu hình
+chốt ở mục 2. Cột trước lấy bốn câu đầu trong bảng dưới từ phiên `46585377` và q19 từ
+`e4226020`. Cột sau dùng phiên `fcaaeaac`. Các giá trị đều tính bằng giây. Hai mốc frame
+là thời gian tương đối của pipeline trong phiên mới.
+
+| Câu | Từ im lặng, trước | Từ im lặng, sau | Chốt lượt | Bot bắt đầu nói | Từ chốt lượt đến bot nói |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| q01 | 6.420 | 8.355 | 17.968 | 24.187 | 6.219 |
+| q05 | 7.270 | 8.942 | 36.578 | 42.312 | 5.734 |
+| q07 | 7.145 | 9.533 | 58.031 | 64.359 | 6.328 |
+| q12 | 7.728 | 7.622 | 80.703 | 87.031 | 6.328 |
+| q19 | 7.372 | 6.133 | 102.359 | 107.078 | 4.719 |
+| **Trung bình** | **7.187** | **8.117** | — | — | **5.866** |
+| **p90** | **7.728** | **9.533** | — | — | **6.328** |
+
+Ví dụ ở q01, `UserStoppedSpeakingFrame` xuất hiện lúc 17,968 s và
+`BotStartedSpeakingFrame` lúc 24,187 s. Hiệu là 6,219 s. Khi tính từ lúc người dùng
+ngừng nói, thời gian chờ là 8,355 s. Phần chênh lệch bao gồm thời gian chờ VAD, nhận
+dạng tiếng nói và xác định hết lượt.
+
+Trong phiên mới, khoảng chờ trước khi pipeline chốt lượt trung bình là
+2.251 s. Các lần chạy diễn ra khác thời điểm và có lịch sử hội thoại khác nhau,
+nên chưa thể quy thay đổi độ trễ giữa hai lần chạy cho observer. Với 5 mẫu, p90 theo
+phương pháp nearest rank bằng giá trị lớn nhất.
+
+Chạy `voice-agent latency logs/transcript-fcaaeaac.jsonl` trên máy đo để kiểm tra
+hai dòng thống kê. Khi chạy lại bài, thay tên tệp bằng mã phiên mới. Lệnh
+`voice-agent latency logs/transcript-*.jsonl` tổng hợp từng loại chỉ số trên tất cả
+các phiên. Mỗi lượt có thể đóng góp một mẫu vào mỗi loại.

@@ -22,7 +22,7 @@ tts → transport.output() → assistant_aggregator`. Cả STT, LLM và TTS đ�
 (`https://openrouter.ai/api/v1`) bằng một `OPENROUTER_API_KEY`. TTS dùng adapter riêng
 `src/voice_agent/openrouter_tts.py`, đọc PCM theo luồng và lấy sample rate từ header
 `audio/pcm;rate=...`. Transcript ghi ở các sự kiện `on_user_turn_stopped`,
-`on_assistant_turn_stopped`, và độ trễ ghi qua `UserBotLatencyObserver` (dòng `metric`).
+`on_assistant_turn_stopped`, và hai observer ghi độ trễ vào các dòng `metric` (mục 7).
 
 **Domain:** trợ lý nộp bài lab Day 26 (Voice Agent), nói tiếng Việt.
 **Người dùng mục tiêu:** học viên K5 chuẩn bị nộp bài lab.
@@ -150,3 +150,27 @@ Kết luận cấu hình chốt và trade-off: chọn **cấu hình #2**, tức 
   Chrome headless qua Playwright. Câu sau chỉ phát khi bot đã nói xong câu trước. Mỗi cấu hình chạy
   một server riêng. Tệp âm thanh và log nằm trong `logs/` (không commit). Mã phiên ghi trong
   mục 4 và `docs/EVALUATION.md`.
+
+
+## 7. Bonus C · Đo độ trễ tự động
+
+Mỗi phiên tạo hai observer trong [bot.py](src/voice_agent/bot.py). Cả hai kết thúc phép
+đo khi transport bắt đầu phát âm thanh của bot. Hai mốc bắt đầu trả lời hai câu hỏi khác nhau.
+
+| Giá trị trong trường `text` của JSONL | Mốc bắt đầu | Ý nghĩa |
+| --- | --- | --- |
+| `user_to_bot` | Pipecat lấy thời điểm VAD xác nhận im lặng trừ `stop_secs` | Thời gian từ lúc người dùng ngừng nói, gồm cả khoảng đợi xác nhận hết lượt. Dùng cho CP4 và CP5. |
+| `turn_to_bot` | Pipecat phát `UserStoppedSpeakingFrame` | Thời gian từ khi pipeline chốt lượt đến `BotStartedSpeakingFrame` đầu tiên. Dùng cho bonus C. |
+
+`TurnLatencyObserver` kế thừa `BaseObserver` và chỉ nhận lần chuyển đầu tiên của mỗi frame
+theo chiều downstream. Khi người dùng nói tiếp, observer bỏ mốc cũ đang chờ phản hồi.
+Sau khi ghép cặp, observer xóa mốc bắt đầu để bỏ qua các đoạn phát tiếp theo và câu chào.
+
+Hai trường `user_stopped_ns` và `bot_started_ns` lấy từ đồng hồ pipeline trong cùng một phiên.
+`latency_seconds = (bot_started_ns - user_stopped_ns) / 1_000_000_000`. Trường `ts` là giờ
+ghi bản ghi theo Unix. Thời gian truyền và phát ở loa phía trình duyệt nằm ngoài phép đo.
+
+`voice-agent latency logs/transcript-*.jsonl` tính riêng trung bình và p90 cho mỗi loại có
+dữ liệu. Với n mẫu đã sắp tăng dần, p90 lấy mẫu thứ `ceil(0.9 × n)`, đếm từ 1.
+Transcript cũ chỉ đóng góp vào `user_to_bot`. Kết quả kiểm chứng nằm ở
+[mục 5 của báo cáo đánh giá](docs/EVALUATION.md#5-bonus-c--đo-độ-trễ-tự-động).

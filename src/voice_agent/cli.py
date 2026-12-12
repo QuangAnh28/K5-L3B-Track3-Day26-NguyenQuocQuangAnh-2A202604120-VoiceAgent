@@ -134,26 +134,32 @@ def cmd_latency(args: argparse.Namespace) -> int:
             return 1
         paths.update(p.resolve() for p in matches)
 
-    samples = []
+    metrics: dict[str, list[float]] = {"user_to_bot": [], "turn_to_bot": []}
     for path in sorted(paths):
         try:
             for row in read_transcript(path):
-                if row.get("role") != "metric" or row.get("text") != "user_to_bot":
+                metric = row.get("text")
+                if row.get("role") != "metric" or metric not in metrics:
                     continue
                 value = row.get("latency_seconds")
                 if type(value) not in (float, int) or not math.isfinite(value) or value < 0:
                     raise ValueError("latency_seconds phải là số hữu hạn không âm")
-                samples.append(value)
-        except (OSError, ValueError, AttributeError) as exc:
+                metrics[metric].append(value)
+        except (OSError, ValueError, AttributeError, TypeError) as exc:
             print(f"Không đọc được {path}: {exc}")
             return 1
-    if not samples:
+    if not any(metrics.values()):
         print("Chưa có lượt đo latency trong transcript.")
         return 1
 
-    samples.sort()
-    p90 = samples[math.ceil(0.9 * len(samples)) - 1]
-    print(f"{len(samples)} lượt | trung bình {fmean(samples):.3f} s | p90 {p90:.3f} s")
+    for metric, samples in metrics.items():
+        if not samples:
+            continue
+        samples.sort()
+        p90 = samples[math.ceil(0.9 * len(samples)) - 1]
+        print(
+            f"{metric} | {len(samples)} lượt | trung bình {fmean(samples):.3f} s | p90 {p90:.3f} s"
+        )
     return 0
 
 
