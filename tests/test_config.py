@@ -74,3 +74,11 @@ def test_summary_never_leaks_api_key(base_env):
     rendered = repr(cfg) + str(cfg.summary())
     assert base_env["OPENAI_API_KEY"] not in rendered
     assert mask_secret("sk-replace_me") == "<chưa đặt>"
+
+
+def test_summary_tolerates_unknown_provider_so_validate_can_report_it(base_env):
+    # `voice-agent check` prints the summary before validate(); it must not crash with KeyError.
+    cfg = load_config({**base_env, "TTS_PROVIDER": "foo"})
+    assert cfg.summary()["tts"].startswith("foo:")
+    with pytest.raises(ConfigError, match="TTS_PROVIDER"):
+        cfg.validate()

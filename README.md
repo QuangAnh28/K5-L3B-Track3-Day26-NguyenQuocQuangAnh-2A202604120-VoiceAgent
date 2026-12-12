@@ -73,15 +73,19 @@ sequenceDiagram
 > Ví dụ đã điền đầy đủ (domain *Thư viện trường*) để tham khảo khi làm bài:
 > [`docs/examples/`](docs/examples/README.md)
 
+## Bài làm cá nhân · Trợ lý nộp bài Day 26
+
+Agent giải đáp yêu cầu cho học viên chuẩn bị nộp bài, từ phân công nhóm đến quyền xem video. Nguồn là quy định, checkpoints và rubric đi kèm repo. [Thiết kế và tuning](ARCHITECTURE.md) · [Kết quả đánh giá](docs/EVALUATION.md) · [Báo cáo](report/README.md).
+
 ## 1. Cài đặt (≈ 5 phút)
 
-Yêu cầu Python 3.11–3.14, trình duyệt Chrome/Edge có micro, và **một OpenAI API key**.
+Yêu cầu Python 3.11–3.14, trình duyệt Chrome/Edge có micro, và **một OpenRouter API key có hạn mức**.
 
 macOS / Linux (bash):
 
 ```bash
-git clone https://github.com/VinUni-AI20k/K5-L3-Track3-Day26-Voice-Agent.git
-cd K5-L3-Track3-Day26-Voice-Agent
+git clone https://github.com/QuangAnh28/K5-L3B-Track3-Day26-NguyenQuocQuangAnh-2A202604120-VoiceAgent.git
+cd K5-L3B-Track3-Day26-NguyenQuocQuangAnh-2A202604120-VoiceAgent
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev]"
@@ -91,8 +95,8 @@ cp .env.example .env
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/VinUni-AI20k/K5-L3-Track3-Day26-Voice-Agent.git
-cd K5-L3-Track3-Day26-Voice-Agent
+git clone https://github.com/QuangAnh28/K5-L3B-Track3-Day26-NguyenQuocQuangAnh-2A202604120-VoiceAgent.git
+cd K5-L3B-Track3-Day26-NguyenQuocQuangAnh-2A202604120-VoiceAgent
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
@@ -101,7 +105,7 @@ Copy-Item .env.example .env
 
 Nếu PowerShell chặn `Activate.ps1`, chạy `Set-ExecutionPolicy -Scope Process RemoteSigned` rồi kích hoạt lại.
 
-Mở `.env`, thay `OPENAI_API_KEY=sk-replace_me` bằng key thật. Các giá trị khác giữ mặc định.
+Mở `.env`, điền khóa vào `OPENROUTER_API_KEY`. Các giá trị khác giữ mặc định.
 
 Kiểm tra:
 
@@ -117,15 +121,17 @@ voice-agent run
 ```
 
 Mở <http://localhost:7860/client>, bấm **Connect**, cho phép micro và nói thử:
-*"Voice agent là gì?"*, *"Làm sao để giảm độ trễ?"*, *"Giá vàng hôm nay bao nhiêu?"*.
+*"Nhóm em bốn thành viên có được không?"*, *"Video demo cần quay gì?"*, *"Học phí kỳ tới là bao nhiêu?"*.
 
-Transcript mỗi phiên được ghi tại `logs/transcript-<session>.jsonl`. Log terminal in
+Bài làm dùng OpenRouter cho cả STT, LLM và TTS. Khi chọn `openrouter`, cả ba service dùng địa chỉ OpenRouter của provider. `LLM_BASE_URL` dùng khi chọn adapter `openai` với endpoint tùy chỉnh.
+
+Transcript mỗi phiên được ghi tại `logs/transcript-<session>.jsonl`. Chạy `voice-agent latency logs/transcript-<session>.jsonl` để xem số lượt, trung bình và p90. Log terminal in
 `TTFB` của STT/LLM/TTS — dùng để điền bảng latency.
 
 Lệnh offline hữu ích (không cần mic, không gọi API):
 
 ```bash
-voice-agent ask "độ trễ là gì"     # xem tool search_knowledge trả gì
+voice-agent ask "video demo cần quay gì"     # xem tool search_knowledge trả gì
 voice-agent eval                   # retrieval accuracy trên eval/questions.json
 ```
 
@@ -135,9 +141,9 @@ voice-agent eval                   # retrieval accuracy trên eval/questions.jso
 | --- | --- | --- |
 | Agent | `AGENT_NAME`, `AGENT_PERSONA`, `AGENT_GREETING`, `AGENT_LANGUAGE` | Tên, tính cách, câu chào, ngôn ngữ |
 | Kiến thức | `KNOWLEDGE_PATH`, `KB_TOP_K`, `KB_MIN_SCORE` | File tài liệu, số kết quả, ngưỡng "tìm thấy" |
-| LLM | `LLM_PROVIDER` (`openai`/`anthropic`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | `LLM_BASE_URL` dùng cho endpoint tương thích OpenAI (Groq, OpenRouter, Ollama…) |
-| STT | `STT_PROVIDER` (`openai`/`deepgram`), `STT_MODEL` | Nhận dạng giọng nói |
-| TTS | `TTS_PROVIDER` (`openai`/`cartesia`), `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | Giọng đọc |
+| LLM | `LLM_PROVIDER` (`openrouter`/`openai`/`anthropic`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | `LLM_BASE_URL` dùng cho endpoint tương thích OpenAI (Groq, OpenRouter, Ollama…) |
+| STT | `STT_PROVIDER` (`openrouter`/`openai`/`deepgram`), `STT_MODEL` | Nhận dạng giọng nói |
+| TTS | `TTS_PROVIDER` (`openrouter`/`openai`/`cartesia`), `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | Giọng đọc |
 | Turn-taking | `VAD_STOP_SECS`, `VAD_CONFIDENCE`, `ALLOW_INTERRUPTIONS` | Khi nào coi là nói xong, có cho ngắt lời không |
 
 Cách chỉnh từng tham số và trade-off: [`docs/02-tuning.md`](docs/02-tuning.md).

@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import argparse
+import glob
+import math
 import os
 import re
 import subprocess
 import sys
+from pathlib import Path
+from statistics import fmean
 
-from .config import PROJECT_ROOT, ConfigError, load_config
+from .config import OPENROUTER_URL, PROJECT_ROOT, ConfigError, load_config
 from .evaluation import accuracy, load_cases, run_eval
 from .knowledge import KnowledgeBase
 from .tools import search_knowledge
+from .transcript import read_transcript
 
 EVAL_PATH = PROJECT_ROOT / "eval" / "questions.json"
 
@@ -58,6 +63,7 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
 
     key = cfg.api_key(provider)
     requests = {
+        "openrouter": (f"{OPENROUTER_URL}/key", {"Authorization": f"Bearer {key}"}),
         "openai": (
             (
                 cfg.llm_base_url.rstrip("/")
@@ -115,6 +121,40 @@ def cmd_eval(args: argparse.Namespace) -> int:
     acc = accuracy(results)
     print(f"\nRetrieval accuracy: {acc:.0%} ({sum(r.passed for r in results)}/{len(results)})")
     return 0 if acc >= MIN_EVAL_ACCURACY else 1
+
+
+def cmd_latency(args: argparse.Namespace) -> int:
+    paths = set()
+    for pattern in args.paths:
+        # Accept literal filenames (including brackets) and Windows shell wildcards.
+        path = Path(pattern)
+        matches = [path] if path.is_file() else [Path(p) for p in glob.glob(pattern)]
+        if not matches:
+            print(f"Không tìm thấy transcript: {pattern}")
+            return 1
+        paths.update(p.resolve() for p in matches)
+
+    samples = []
+    for path in sorted(paths):
+        try:
+            for row in read_transcript(path):
+                if row.get("role") != "metric" or row.get("text") != "user_to_bot":
+                    continue
+                value = row.get("latency_seconds")
+                if type(value) not in (float, int) or not math.isfinite(value) or value < 0:
+                    raise ValueError("latency_seconds phải là số hữu hạn không âm")
+                samples.append(value)
+        except (OSError, ValueError, AttributeError) as exc:
+            print(f"Không đọc được {path}: {exc}")
+            return 1
+    if not samples:
+        print("Chưa có lượt đo latency trong transcript.")
+        return 1
+
+    samples.sort()
+    p90 = samples[math.ceil(0.9 * len(samples)) - 1]
+    print(f"{len(samples)} lượt | trung bình {fmean(samples):.3f} s | p90 {p90:.3f} s")
+    return 0
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -213,6 +253,10 @@ def build_parser() -> argparse.ArgumentParser:
     ev = sub.add_parser("eval", help="Đo retrieval accuracy trên eval/questions.json (offline)")
     ev.add_argument("--path", default=EVAL_PATH)
     ev.set_defaults(func=cmd_eval)
+
+    latency = sub.add_parser("latency", help="Tổng hợp độ trễ từ transcript JSONL")
+    latency.add_argument("paths", nargs="+", help="Đường dẫn hoặc mẫu logs/transcript-*.jsonl")
+    latency.set_defaults(func=cmd_latency)
 
     run = sub.add_parser("run", help="Chạy voice agent, mở http://localhost:7860/client")
     run.add_argument("--host", default="localhost")

@@ -26,6 +26,17 @@ def test_bot_module_imports():
         ({}, "OpenAISTTService", "OpenAILLMService", "OpenAIRealtimeTTSService"),
         (
             {
+                "LLM_PROVIDER": "openrouter",
+                "STT_PROVIDER": "openrouter",
+                "TTS_PROVIDER": "openrouter",
+                "OPENROUTER_API_KEY": "unit-test",
+            },
+            "OpenAISTTService",
+            "OpenRouterLLMService",
+            "OpenRouterTTSService",
+        ),
+        (
+            {
                 "LLM_PROVIDER": "anthropic",
                 "ANTHROPIC_API_KEY": "sk-ant-test",
                 "STT_PROVIDER": "deepgram",

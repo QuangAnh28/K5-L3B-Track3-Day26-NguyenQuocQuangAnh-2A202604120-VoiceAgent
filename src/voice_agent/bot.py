@@ -16,6 +16,7 @@ import uuid
 from loguru import logger
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
 from pipecat.frames.frames import LLMRunFrame, TTSSpeakFrame
+from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
@@ -35,6 +36,16 @@ from .prompts import build_system_prompt
 from .services import build_llm, build_stt, build_tts, build_vad
 from .tools import SEARCH_KNOWLEDGE, knowledge_tool_schema, make_knowledge_handler
 from .transcript import TranscriptLogger
+
+
+def build_latency_observer(transcript: TranscriptLogger) -> UserBotLatencyObserver:
+    latency_observer = UserBotLatencyObserver()
+
+    @latency_observer.event_handler("on_latency_measured")
+    async def record_latency(observer, latency_seconds):
+        transcript.write("metric", "user_to_bot", latency_seconds=latency_seconds)
+
+    return latency_observer
 
 
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: AgentConfig):
@@ -72,6 +83,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
 
     worker = PipelineWorker(
         pipeline,
+        observers=[build_latency_observer(transcript)],
         # enable_metrics: log TTFB/processing time của STT, LLM, TTS -> dùng cho bảng latency.
         params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
     )

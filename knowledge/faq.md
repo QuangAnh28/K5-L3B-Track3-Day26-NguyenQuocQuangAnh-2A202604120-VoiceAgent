@@ -1,34 +1,75 @@
-# Knowledge base mẫu — Voice Agent cơ bản
+# Sổ tay nộp bài Voice Agent Day 26
 
-Mỗi mục bắt đầu bằng "## Câu hỏi". Phần bên dưới là câu trả lời mà agent được phép dùng.
-Học viên thay file này bằng tài liệu của domain mình chọn (tối thiểu 15 mục).
+Dành cho học viên Track 3A và 3B. Nội dung được biên soạn từ [checkpoints](../CHECKPOINTS.md), [hướng dẫn nộp](../SUBMISSION.md), [quy định](../RULES.md), [tiêu chí chấm](../RUBRIC.md) và [mẫu phân công](../TEAM.md) trong repo của lab.
 
-## Voice agent là gì?
-Voice agent là hệ thống trò chuyện bằng giọng nói: nghe người dùng nói, hiểu ý định, có thể gọi công cụ để lấy thông tin, rồi trả lời lại bằng giọng nói theo thời gian thực.
+## Một nhóm được có bao nhiêu thành viên?
 
-## Pipeline cascade STT LLM TTS hoạt động như thế nào?
-Pipeline cascade gồm ba bước nối tiếp. Speech-to-Text chuyển giọng nói thành văn bản, mô hình ngôn ngữ LLM đọc văn bản và tạo câu trả lời, sau đó Text-to-Speech đọc câu trả lời thành giọng nói. Ưu điểm là dễ thay từng thành phần và dễ debug.
+Bạn có thể làm cá nhân hoặc lập nhóm hai đến ba người.
 
-## Speech-to-Text STT là gì?
-Speech-to-Text, hay nhận dạng giọng nói, là mô hình chuyển âm thanh thành văn bản. Ví dụ Whisper, GPT-4o Transcribe hoặc Deepgram Nova. Chất lượng STT ảnh hưởng trực tiếp tới việc agent hiểu đúng câu hỏi.
+## Cách đặt tên repo cá nhân có cần họ tên và mã sinh viên?
 
-## Text-to-Speech TTS là gì?
-Text-to-Speech là mô hình tổng hợp giọng nói từ văn bản. Có thể chỉnh giọng đọc, tốc độ và phong cách. TTS dạng streaming giúp phát âm thanh ngay khi có câu đầu tiên, giảm thời gian chờ.
+Mẫu tên là K5-L3B-Track3-Day26-HoTen-MSSV-VoiceAgent cho lớp L3B. Nếu học L3A, thay mã lớp tương ứng. Viết họ tên không dấu, không khoảng trắng và nối các trường bằng dấu gạch ngang.
 
-## VAD phát hiện giọng nói là gì?
-VAD, viết tắt của Voice Activity Detection, xác định lúc nào người dùng đang nói và lúc nào im lặng. Dự án này dùng Silero VAD. Tham số stop secs quyết định im lặng bao lâu thì coi là người dùng đã nói xong.
+## Nhóm ghi phân công công việc vào đâu?
 
-## Độ trễ latency trong voice agent là gì?
-Độ trễ là khoảng thời gian từ lúc người dùng ngừng nói đến lúc nghe được âm thanh đầu tiên của bot. Hội thoại tự nhiên cần độ trễ dưới khoảng một giây. Độ trễ gồm thời gian chờ VAD, STT, thời gian ra token đầu tiên của LLM và thời gian ra âm thanh đầu tiên của TTS.
+Điền thành viên và vai trò trong TEAM.md. Mỗi người viết mục riêng ghi phần việc, commit hoặc file chính và điều học được.
 
-## Làm sao để giảm độ trễ?
-Có thể giảm stop secs của VAD, chọn model LLM nhỏ và nhanh, giới hạn số token trả lời, dùng TTS streaming và đặt server gần người dùng. Đổi lại, stop secs quá nhỏ sẽ dễ cắt ngang khi người dùng ngập ngừng.
+## Ai phải nộp link lên LMS khi làm nhóm?
 
-## Barge-in hay ngắt lời là gì?
-Barge-in là khả năng người dùng nói chen ngang khi bot đang nói. Khi phát hiện người dùng nói, bot dừng phát âm thanh và lắng nghe câu mới. Trong dự án này bật tắt bằng biến ALLOW INTERRUPTIONS.
+Từng thành viên phải tự nộp cùng đường dẫn repo của nhóm lên LMS. Nếu chỉ trưởng nhóm nộp thì các bạn còn lại được tính là chưa nộp.
 
-## Function calling giúp gì cho voice agent?
-Function calling cho phép LLM gọi công cụ như tra cứu tài liệu, kiểm tra đơn hàng hay đặt lịch. Nhờ vậy câu trả lời dựa trên dữ liệu thật thay vì mô hình tự đoán, giảm hiện tượng bịa thông tin.
+## Hạn chót nộp bài tính theo múi giờ nào?
 
-## Pipecat là gì?
-Pipecat là framework mã nguồn mở bằng Python để xây dựng voice agent thời gian thực. Pipecat ghép các thành phần như transport, STT, LLM, TTS thành một pipeline và hỗ trợ nhiều nhà cung cấp dịch vụ khác nhau.
+Hạn chót là 23 giờ 59 ngày làm lab, theo giờ Việt Nam, tức GMT cộng bảy.
+
+## Ai có thể gia hạn và gia hạn tối đa bao lâu?
+
+Coach có thể gia hạn tối đa 48 giờ. Bài nộp trễ được xử lý theo quy định của coach và chương trình.
+
+## Knowledge base cần bao nhiêu mục hỏi đáp?
+
+Viết ít nhất 15 mục trong knowledge/faq.md dựa trên tài liệu thật của domain đã chọn. Mỗi mục có một câu hỏi ở tiêu đề Markdown cấp hai và câu trả lời ngay bên dưới.
+
+## Bộ eval cần mấy câu ngoài phạm vi?
+
+Bộ eval có ít nhất 15 câu, gồm ít nhất ba câu ngoài phạm vi với trường expect bằng null. Với câu trong phạm vi, expect là tiêu đề tương ứng trong knowledge base.
+
+## Retrieval accuracy cần đạt bao nhiêu phần trăm?
+
+Chạy voice-agent eval để so kết quả tra cứu đầu tiên với đáp án kỳ vọng. Retrieval accuracy phải đạt ít nhất 80 phần trăm.
+
+## Tuning phải thử mấy cấu hình và hỏi mấy câu?
+
+Thử ít nhất ba cấu hình. Với mỗi cấu hình, hỏi lại cùng một bộ ít nhất năm câu và ghi số đo cùng nhận xét vào mục bốn của ARCHITECTURE.md.
+
+## Đo độ trễ từ lúc nào đến lúc nào?
+
+Bắt đầu khi người dùng ngừng nói và dừng khi nghe âm thanh đầu tiên của bot. Có thể bấm giờ khi thử và dùng log TTFB để xem từng dịch vụ mất bao lâu.
+
+## Video demo cần quay những tình huống nào?
+
+Quay màn hình có tiếng trong một đến hai phút. Cho thấy bot trả lời đúng một câu, từ chối một câu ngoài tài liệu và dừng khi bạn nói chen ngang.
+
+## Chia sẻ video Google Drive với quyền xem nào?
+
+Tải video lên Google Drive, bật quyền bất kỳ ai có đường liên kết đều xem được và dán link file vào report/README.md. Mở link trong cửa sổ ẩn danh để kiểm tra quyền xem.
+
+## Dùng AI có phải khai báo không?
+
+Được dùng AI để viết code và tài liệu. Khai báo tên công cụ và phần đã dùng trong report/README.md. Người nộp phải giải thích được bài của mình.
+
+## Có thể đưa transcript và bản ghi âm vào repo không?
+
+Chỉ trích đoạn transcript cần thiết vào docs/EVALUATION.md và xoá thông tin cá nhân trước khi đưa vào. Giữ bản ghi âm, video và transcript đầy đủ ngoài Git.
+
+## Lỡ commit API key thì xử lý thế nào?
+
+Thu hồi ngay khóa đã lộ ở trang của nhà cung cấp. Chỉ xóa commit vẫn để lại rủi ro vì người khác có thể đã sao chép khóa. Giữ khóa mới trong .env trên máy.
+
+## Điểm bonus nâng cao được cộng như thế nào?
+
+Bonus tối đa mười điểm và tổng điểm cuối cùng tối đa một trăm. Bài nâng cao cần có code, test mới và số liệu trước sau.
+
+## Chạy baseline bằng mic cần hỏi thử bao nhiêu câu?
+
+Trong checkpoint đầu, cài đặt agent, chạy kiểm tra key rồi hỏi thử năm câu bằng giọng nói. Ghi lại những vấn đề thực sự quan sát được.

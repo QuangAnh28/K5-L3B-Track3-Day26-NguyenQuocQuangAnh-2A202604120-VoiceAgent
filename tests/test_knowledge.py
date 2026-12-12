@@ -48,6 +48,41 @@ def test_out_of_scope_question_not_found(base_env):
     assert result["found"] is False and result["results"] == []
 
 
+def test_user_text_rescues_padded_llm_query(base_env):
+    # Real case from a voice session: the LLM padded the query and it fell under KB_MIN_SCORE.
+    kb = KnowledgeBase.from_file(ROOT / "knowledge" / "faq.md")
+    cfg = load_config({**base_env, "KB_MIN_SCORE": "0.32"})
+    padded = "số lượng thành viên nhóm nộp bài Day 26"
+    assert search_knowledge(kb, cfg, padded)["found"] is False
+    result = search_knowledge(kb, cfg, padded, "Nhóm em bốn thành viên có được không?")
+    assert result["found"] is True
+    assert result["results"][0]["question"] == "Một nhóm được có bao nhiêu thành viên?"
+    assert len(result["results"]) <= cfg.kb_top_k
+
+
+def test_user_text_does_not_make_out_of_scope_found(base_env):
+    kb = KnowledgeBase(parse_markdown(KB_TEXT))
+    cfg = load_config(base_env)
+    assert search_knowledge(kb, cfg, "giá vàng", "giá vàng hôm nay bao nhiêu")["found"] is False
+
+
+def test_last_user_text_reads_latest_user_message():
+    from types import SimpleNamespace
+
+    from voice_agent.tools import last_user_text
+
+    context = SimpleNamespace(
+        messages=[
+            {"role": "user", "content": "câu cũ"},
+            {"role": "assistant", "content": "trả lời"},
+            {"role": "user", "content": [{"type": "text", "text": "câu mới"}]},
+            {"role": "assistant", "tool_calls": []},
+        ]
+    )
+    assert last_user_text(context) == "câu mới"
+    assert last_user_text(None) == ""
+
+
 def test_empty_query_not_found(base_env):
     kb = KnowledgeBase(parse_markdown(KB_TEXT))
     assert search_knowledge(kb, load_config(base_env), "   ")["found"] is False

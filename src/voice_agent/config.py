@@ -12,12 +12,14 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-LLM_PROVIDERS = ("openai", "anthropic")
-STT_PROVIDERS = ("openai", "deepgram")
-TTS_PROVIDERS = ("openai", "cartesia")
+LLM_PROVIDERS = ("openai", "anthropic", "openrouter")
+STT_PROVIDERS = ("openai", "deepgram", "openrouter")
+TTS_PROVIDERS = ("openai", "cartesia", "openrouter")
 
 # Provider -> biến môi trường chứa API key.
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
 API_KEY_ENV = {
+    "openrouter": "OPENROUTER_API_KEY",
     "openai": "OPENAI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
     "deepgram": "DEEPGRAM_API_KEY",
@@ -25,6 +27,9 @@ API_KEY_ENV = {
 }
 
 DEFAULT_MODELS = {
+    ("stt", "openrouter"): "openai/gpt-4o-transcribe",
+    ("llm", "openrouter"): "openai/gpt-4.1-mini",
+    ("tts", "openrouter"): "google/gemini-3.8-flash-lite-tts",
     ("llm", "openai"): "gpt-4.1-mini",
     ("llm", "anthropic"): "",  # để Pipecat chọn mặc định
     ("stt", "openai"): "gpt-4o-transcribe",
@@ -42,14 +47,21 @@ class ConfigError(ValueError):
 
 @dataclass(frozen=True)
 class AgentConfig:
-    agent_name: str = "Trợ lý Day 26"
+    agent_name: str = "Trợ lý nộp bài Day 26"
     language: str = "vi"
-    greeting: str = ""
-    persona: str = ""
+    greeting: str = (
+        "Chào bạn, mình phụ trách hướng dẫn nộp bài Day 26. "
+        "Bạn muốn hỏi về yêu cầu, hạn nộp hay video demo?"
+    )
+    persona: str = (
+        "Bạn giúp học viên chuẩn bị bài nộp lab Day 26. "
+        "Trả lời đúng con số và thời hạn có trong kết quả tra cứu. "
+        "Khi tài liệu nêu giới hạn hoặc điều kiện, dựa vào đó trả lời có hay không."
+    )
 
     knowledge_path: Path = PROJECT_ROOT / "knowledge" / "faq.md"
     kb_top_k: int = 3
-    kb_min_score: float = 0.2
+    kb_min_score: float = 0.32
 
     llm_provider: str = "openai"
     llm_model: str = ""
@@ -130,6 +142,8 @@ class AgentConfig:
             **{
                 API_KEY_ENV[p]: mask_secret(self.api_key(p))
                 for p in sorted(self.required_providers())
+                # Provider lạ: để validate() báo lỗi rõ ràng thay vì KeyError ở đây.
+                if p in API_KEY_ENV
             },
         }
 
@@ -152,13 +166,15 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         knowledge = PROJECT_ROOT / knowledge
 
     cfg = AgentConfig(
-        agent_name=get("AGENT_NAME", "Trợ lý Day 26"),
+        agent_name=get("AGENT_NAME", AgentConfig.agent_name),
         language=get("AGENT_LANGUAGE", "vi") or "vi",
-        greeting=get("AGENT_GREETING"),
-        persona=get("AGENT_PERSONA"),
+        greeting=get("AGENT_GREETING", AgentConfig.greeting),
+        persona=get("AGENT_PERSONA", AgentConfig.persona),
         knowledge_path=knowledge,
         kb_top_k=_parse(errors, "KB_TOP_K", get("KB_TOP_K", "3"), int),
-        kb_min_score=_parse(errors, "KB_MIN_SCORE", get("KB_MIN_SCORE", "0.2"), float),
+        kb_min_score=_parse(
+            errors, "KB_MIN_SCORE", get("KB_MIN_SCORE", str(AgentConfig.kb_min_score)), float
+        ),
         llm_provider=get("LLM_PROVIDER", "openai").lower() or "openai",
         llm_model=get("LLM_MODEL"),
         llm_base_url=get("LLM_BASE_URL"),
@@ -168,7 +184,9 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         stt_model=get("STT_MODEL"),
         tts_provider=get("TTS_PROVIDER", "openai").lower() or "openai",
         tts_model=get("TTS_MODEL"),
-        tts_voice=get("TTS_VOICE", "marin"),
+        tts_voice=get(
+            "TTS_VOICE", "Zephyr" if get("TTS_PROVIDER").lower() == "openrouter" else "marin"
+        ),
         tts_speed=_parse(errors, "TTS_SPEED", get("TTS_SPEED", "1.0"), float),
         tts_instructions=get("TTS_INSTRUCTIONS"),
         vad_stop_secs=_parse(errors, "VAD_STOP_SECS", get("VAD_STOP_SECS", "0.2"), float),
